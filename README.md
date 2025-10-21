@@ -38,8 +38,18 @@ import RNBlobUtil from 'react-native-blob-util';
 
 const options = {
   pages: [
-    { imagePath: '/path/to/image1.jpg' },
-    { imagePath: '/path/to/image2.jpg' }
+    {
+      imagePath: '/path/to/image1.jpg',
+      maxWidth: 595,   // A4 width - image will auto-scale to fit
+      maxHeight: 842,  // A4 height
+      quality: 0.8     // Optional: JPEG compression quality (0.0-1.0)
+    },
+    {
+      imagePath: '/path/to/image2.jpg',
+      maxWidth: 595,
+      maxHeight: 842,
+      quality: 0.6 // Lower quality = smaller file size
+    }
   ],
   outputPath: `file://${RNBlobUtil.fs.dirs.DocumentDir}/file.pdf`,
 };
@@ -99,7 +109,10 @@ Returns a Promise that resolves to a `string` representing the output path of th
 | `imageFit`        | `ImageFit` |          | `'none'`     | Image fitting option. Possible values: `'none'`, `'fill'`, `'contain'`, `'cover'`. |
 | `width`           | `number`   |          | Image width  | Width of the page in pixels.                                                       |
 | `height`          | `number`   |          | Image height | Height of the page in pixels.                                                      |
+| `maxWidth`        | `number`   |          |              | Maximum page width. Image will be scaled down to fit if larger (maintains aspect ratio). |
+| `maxHeight`       | `number`   |          |              | Maximum page height. Image will be scaled down to fit if larger (maintains aspect ratio). |
 | `backgroundColor` | `string`   |          | `'white'`    | Background color of the page.                                                      |
+| `quality`         | `number`   |          | `0.8`        | JPEG compression quality (0.0 to 1.0). Lower values = smaller file size. Note: Transparent PNG images use PNG compression instead to preserve transparency. |
 
 #### Valid `imagePath`
 
@@ -107,6 +120,36 @@ Returns a Promise that resolves to a `string` representing the output path of th
 | ------------------------------------ | ---------------------------------- | --- | ------- |
 | `file:///absolute/path/to/image.xxx` | Load image from local file system. | ✓   | ✓       |
 | `data:image/xxx;base64,iVBORw...`    | Load image from base64 string.     | ✓   | ✓       |
+
+#### Supported Image Formats
+
+All common image formats are supported: **JPEG, PNG, GIF, WebP**, etc.
+
+**Note on PNG Transparency:**
+- **Transparent PNG images** automatically use PNG compression to preserve transparency
+- **Non-transparent images** (including non-transparent PNGs) use JPEG compression for better size reduction
+- The `quality` parameter only affects JPEG compression (non-transparent images)
+
+**Auto-scaling with `maxWidth` and `maxHeight`:**
+If you don't specify `width` and `height`, but provide `maxWidth` and/or `maxHeight`, the image will automatically scale down to fit within those bounds while maintaining its aspect ratio. This creates a PDF page sized exactly to the image (no white borders), but ensures it doesn't exceed your maximum dimensions.
+
+```javascript
+// Example: Image is 3000x4000, but you want max A4 size
+{
+  imagePath: '/path/to/large-image.jpg',
+  maxWidth: 595,   // A4 width
+  maxHeight: 842,  // A4 height
+  // Result: PDF page will be ~631x842 (scaled to fit A4, no white borders)
+}
+
+// Example: Small image stays original size
+{
+  imagePath: '/path/to/small-image.jpg',
+  maxWidth: 595,
+  maxHeight: 842,
+  // If image is 400x600, PDF page will be 400x600 (unchanged)
+}
+```
 
 ## Example
 

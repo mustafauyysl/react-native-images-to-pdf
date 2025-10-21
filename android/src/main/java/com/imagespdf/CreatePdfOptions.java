@@ -34,6 +34,14 @@ public class CreatePdfOptions {
     return null;
   }
 
+  private Double getDouble(ReadableMap options, String key) {
+    if(options.hasKey(key)) {
+      return options.getDouble(key);
+    }
+
+    return null;
+  }
+
   private Page[] parsePages(ReadableArray pagesArray) {
     if (pagesArray == null) {
       throw new IllegalArgumentException("Invalid 'pages' argument. 'pages' cannot be null.");
@@ -45,11 +53,14 @@ public class CreatePdfOptions {
       String imagePath = pageMap.getString("imagePath");
       Integer width = getInt(pageMap, "width");
       Integer height = getInt(pageMap, "height");
+      Integer maxWidth = getInt(pageMap, "maxWidth");
+      Integer maxHeight = getInt(pageMap, "maxHeight");
       Integer backgroundColor = getInt(pageMap, "backgroundColor");
+      Double quality = getDouble(pageMap, "quality");
 
       ImageFit imageFit = parseImageFit(pageMap.getString("imageFit"));
 
-      parsedPages[i] = new Page(imagePath, imageFit, width, height, backgroundColor);
+      parsedPages[i] = new Page(imagePath, imageFit, width, height, maxWidth, maxHeight, backgroundColor, quality);
     }
 
     return parsedPages;
@@ -68,18 +79,27 @@ public class CreatePdfOptions {
     public ImageFit imageFit;
     public Integer width;
     public Integer height;
+    public Integer maxWidth;
+    public Integer maxHeight;
     public Integer backgroundColor;
+    public Double quality;
 
     public Page(String imagePath,
                 ImageFit imageFit,
                 Integer width,
                 Integer height,
-                Integer backgroundColor) {
+                Integer maxWidth,
+                Integer maxHeight,
+                Integer backgroundColor,
+                Double quality) {
       this.imagePath = imagePath;
       this.imageFit = imageFit;
       this.width = width;
       this.height = height;
+      this.maxWidth = maxWidth;
+      this.maxHeight = maxHeight;
       this.backgroundColor = backgroundColor;
+      this.quality = quality;
     }
   }
 }

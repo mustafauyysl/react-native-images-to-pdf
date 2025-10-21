@@ -18,17 +18,20 @@ struct Page: Decodable {
   let imageFit: ImageFit?
   let width: Double?
   let height: Double?
+  let maxWidth: Double?
+  let maxHeight: Double?
   let backgroundColor: Int?
+  let quality: Double?
 }
 
 class CreatePdfOptions: Decodable {
   let outputPath: String
   let pages: [Page]
-  
+
   init(_ options: NSDictionary) throws {
     let jsonData = try JSONSerialization.data(withJSONObject: options, options: [])
     let pdfCreateOptions = try JSONDecoder().decode(CreatePdfOptions.self, from: jsonData)
-    
+
     self.outputPath = pdfCreateOptions.outputPath
     self.pages = pdfCreateOptions.pages
   }

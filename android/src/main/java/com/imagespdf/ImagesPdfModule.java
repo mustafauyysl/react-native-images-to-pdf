@@ -9,6 +9,8 @@ import android.graphics.pdf.PdfDocument;
 import android.net.Uri;
 import android.util.Log;
 
+import java.io.ByteArrayOutputStream;
+
 import androidx.annotation.NonNull;
 
 import com.facebook.react.bridge.Promise;
@@ -67,10 +69,33 @@ public class ImagesPdfModule extends ReactContextBaseJavaModule {
           }
 
           Integer pageWidth = config.width;
-          Integer width = pageWidth != null ? pageWidth : image.getWidth();
-
           Integer pageHeight = config.height;
+          Integer width = pageWidth != null ? pageWidth : image.getWidth();
           Integer height = pageHeight != null ? pageHeight : image.getHeight();
+
+          if (pageWidth == null && pageHeight == null) {
+            if (config.maxWidth != null && config.maxHeight != null) {
+              if (width > config.maxWidth || height > config.maxHeight) {
+                float widthRatio = (float) config.maxWidth / width;
+                float heightRatio = (float) config.maxHeight / height;
+                float ratio = Math.min(widthRatio, heightRatio);
+                width = Math.round(width * ratio);
+                height = Math.round(height * ratio);
+              }
+            } else if (config.maxWidth != null) {
+              if (width > config.maxWidth) {
+                float ratio = (float) config.maxWidth / width;
+                width = config.maxWidth;
+                height = Math.round(height * ratio);
+              }
+            } else if (config.maxHeight != null) {
+              if (height > config.maxHeight) {
+                float ratio = (float) config.maxHeight / height;
+                height = config.maxHeight;
+                width = Math.round(width * ratio);
+              }
+            }
+          }
 
           PdfDocument.PageInfo pageInfo = new PdfDocument.PageInfo
             .Builder(width, height, i + 1)
@@ -87,11 +112,29 @@ public class ImagesPdfModule extends ReactContextBaseJavaModule {
             scaledImage = ImageScaling.scale(image, size, imageFit);
           }
 
+          Double quality = config.quality != null ? config.quality : 0.8;
+          int jpegQuality = (int) (quality * 100);
+
+          ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+          Bitmap compressedImage = scaledImage;
+          boolean hasAlpha = scaledImage.hasAlpha();
+
+          if (hasAlpha) {
+            scaledImage.compress(Bitmap.CompressFormat.PNG, 100, outputStream);
+            byte[] pngBytes = outputStream.toByteArray();
+            compressedImage = BitmapFactory.decodeByteArray(pngBytes, 0, pngBytes.length);
+          } else {
+            scaledImage.compress(Bitmap.CompressFormat.JPEG, jpegQuality, outputStream);
+            byte[] jpegBytes = outputStream.toByteArray();
+            compressedImage = BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.length);
+          }
+          outputStream.close();
+
           Canvas canvas = page.getCanvas();
           if (config.backgroundColor != null) {
             canvas.drawColor(config.backgroundColor);
           }
-          canvas.drawBitmap(scaledImage, 0, 0, null);
+          canvas.drawBitmap(compressedImage, 0, 0, null);
 
           pdfDocument.finishPage(page);
         }
@@ -169,8 +212,12 @@ public class ImagesPdfModule extends ReactContextBaseJavaModule {
       } catch (IllegalArgumentException ignored) {
       }
 
+      BitmapFactory.Options options = new BitmapFactory.Options();
+      options.inScaled = false;
+      options.inDensity = 0;
+
       if (base64Decoded != null) {
-        bitmap = BitmapFactory.decodeByteArray(base64Decoded, 0, base64Decoded.length);
+        bitmap = BitmapFactory.decodeByteArray(base64Decoded, 0, base64Decoded.length, options);
       } else {
         Uri uri = Uri.parse(pathOrUri);
 
@@ -190,7 +237,7 @@ public class ImagesPdfModule extends ReactContextBaseJavaModule {
 
         if (inputStream != null) {
           bitmap = BitmapFactory
-            .decodeStream(inputStream);
+            .decodeStream(inputStream, null, options);
         }
       }
     } finally {

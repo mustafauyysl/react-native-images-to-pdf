@@ -5,7 +5,10 @@ export type Page = {
     imageFit?: ImageFit;
     width?: number;
     height?: number;
+    maxWidth?: number;
+    maxHeight?: number;
     backgroundColor?: ColorValue;
+    quality?: number;
 };
 export type CreatePdfOptions = {
     outputPath: string;

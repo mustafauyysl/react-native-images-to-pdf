@@ -25,7 +25,10 @@ export type Page = {
   imageFit?: ImageFit;
   width?: number;
   height?: number;
+  maxWidth?: number;
+  maxHeight?: number;
   backgroundColor?: ColorValue;
+  quality?: number;
 };
 
 interface InternalPage extends Omit<Page, 'backgroundColor'> {
